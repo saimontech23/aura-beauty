@@ -2586,9 +2586,9 @@
       stepEls.forEach(li => li.classList.toggle('is-done', !!stepDone[li.dataset.step]));
     }
 
-    form.addEventListener('submit', e => {
-      e.preventDefault();
-      if (submitBtn.disabled) return;
+    const WEB3FORMS_KEY = '694cf0d1-fe97-4996-aae7-fea3fc7e0b3a';
+
+    function showConfirm() {
       const elapsed = formStartedAt ? Math.max(1, Math.round((performance.now() - formStartedAt) / 1000)) : 15;
       const dateObj = DATES.find(d => d.value === state.date);
       $('#confirmSummary').innerHTML =
@@ -2609,6 +2609,46 @@
       gsap.fromTo(confirm.querySelectorAll('h3, p, .confirm__summary, .btn'),
         { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.08, delay: 0.6, ease: 'power3.out' });
       $('#confirmClose').focus();
+    }
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (submitBtn.disabled) return;
+
+      const dateObj = DATES.find(d => d.value === state.date);
+      const payload = {
+        access_key: WEB3FORMS_KEY,
+        subject: 'Новая запись с сайта AURA',
+        'Услуга': itemById(state.service).name,
+        'Мастер': state.master,
+        'Дата': dateObj ? `${dateObj.wd} ${dateObj.label}` : state.date,
+        'Время': state.time,
+        'Телефон': phoneInput.value
+      };
+
+      const originalText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Отправляем…';
+
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) throw new Error(data.message || 'Ошибка отправки');
+        submitBtn.textContent = originalText;
+        update();
+        showConfirm();
+      } catch (err) {
+        console.error('Web3Forms:', err);
+        submitBtn.textContent = 'Ошибка, попробуйте ещё раз';
+        setTimeout(() => {
+          submitBtn.textContent = originalText;
+          update();
+        }, 3000);
+      }
     });
 
     $('#confirmClose').addEventListener('click', () => {
