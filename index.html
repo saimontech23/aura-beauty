@@ -2587,6 +2587,9 @@
     }
 
     const WEB3FORMS_KEY = '694cf0d1-fe97-4996-aae7-fea3fc7e0b3a';
+    // Чистый текст кнопки. Не берём textContent: rolling-эффект (см. BUTTONS выше)
+    // превращает кнопку в вложенные span с дублем текста, и он попадал в «восстановление».
+    const SUBMIT_LABEL = 'Подтвердить запись';
 
     function showConfirm() {
       const elapsed = formStartedAt ? Math.max(1, Math.round((performance.now() - formStartedAt) / 1000)) : 15;
@@ -2626,9 +2629,8 @@
         'Телефон': phoneInput.value
       };
 
-      const originalText = submitBtn.textContent;
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Отправляем…';
+      submitBtn.textContent = 'Отправка...';
 
       try {
         const res = await fetch('https://api.web3forms.com/submit', {
@@ -2638,14 +2640,14 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) throw new Error(data.message || 'Ошибка отправки');
-        submitBtn.textContent = originalText;
+        submitBtn.textContent = SUBMIT_LABEL;
         update();
         showConfirm();
       } catch (err) {
         console.error('Web3Forms:', err);
         submitBtn.textContent = 'Ошибка, попробуйте ещё раз';
         setTimeout(() => {
-          submitBtn.textContent = originalText;
+          submitBtn.textContent = SUBMIT_LABEL;
           update();
         }, 3000);
       }
